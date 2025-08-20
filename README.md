@@ -1,4 +1,4 @@
-![Servidor Doméstico]([https://res.cloudinary.com/dvqzo7snh/image/upload/v1755710936/T%C3%ADtulo_ekg45y.png])
+![Servidor Doméstico](https://res.cloudinary.com/dvqzo7snh/image/upload/v1755710936/T%C3%ADtulo_ekg45y.png)
 
 # Servidor Doméstico Ubuntu: Partilha de Ficheiros e VPN (Samba + WireGuard)
 
