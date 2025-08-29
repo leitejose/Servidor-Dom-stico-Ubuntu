@@ -1,31 +1,31 @@
 ![Servidor Doméstico](https://res.cloudinary.com/dvqzo7snh/image/upload/v1755710936/T%C3%ADtulo_ekg45y.png)
 
-# Servidor Doméstico Ubuntu: Partilha de Ficheiros e VPN (Samba + WireGuard)
+# Servidor Doméstico Ubuntu: Partilha de Ficheiros e Acesso Remoto Seguro (Samba + Ngrok)
 
-Este tutorial apresenta o passo a passo para implementar um servidor doméstico utilizando **Ubuntu Server**, com funcionalidades de **partilha de ficheiros (Samba)** e **acesso remoto seguro (WireGuard VPN)**. O objetivo é promover a aprendizagem prática de redes e administração de sistemas, simulando um ambiente corporativo em casa.
+Este tutorial apresenta o passo a passo para implementar um servidor doméstico utilizando **Ubuntu Server**, com funcionalidades de **partilha de ficheiros (Samba)** e **acesso remoto seguro (Ngrok)**. O objetivo é promover a aprendizagem prática de redes e administração de sistemas, simulando um ambiente corporativo em casa.
 
 ---
 
 ## **Índice**
 
-1. [Pré-requisitos](#pré-requisitos)
-2. [Instalação do Ubuntu Server](#instalação-do-ubuntu-server)
-3. [Configuração de Rede](#configuração-de-rede)
-4. [Instalação e Configuração do Samba](#instalação-e-configuração-do-samba)
-5. [Criação de Usuários e Grupos](#criação-de-usuários-e-grupos)
-6. [Instalação e Configuração do WireGuard](#instalação-e-configuração-do-wireguard)
-7. [Acesso Remoto ao Servidor](#acesso-remoto-ao-servidor)
-8. [Considerações Finais e Expansões](#considerações-finais-e-expansões)
+1. [Pré-requisitos](#pré-requisitos)  
+2. [Instalação do Ubuntu Server](#instalação-do-ubuntu-server)  
+3. [Configuração de Rede](#configuração-de-rede)  
+4. [Instalação e Configuração do Samba](#instalação-e-configuração-do-samba)  
+5. [Criação de Usuários e Grupos](#criação-de-usuários-e-grupos)  
+6. [Exposição Segura do Servidor com Ngrok](#exposição-segura-do-servidor-com-ngrok)  
+7. [Acesso Remoto ao Servidor](#acesso-remoto-ao-servidor)  
+8. [Considerações Finais e Expansões](#considerações-finais-e-expansões)  
 
 ---
 
 ## 1. Pré-requisitos
 
-- **Computador antigo ou em desuso** para servidor.
-- **Pendrive** para instalação (mínimo 4GB).
-- **Rufus** para criar USB inicializável ([download aqui](https://rufus.ie/)).
-- Acesso à **rede local** e, opcionalmente, à internet.
-- Outro computador para acessar remotamente (Windows, Linux, macOS, Android).
+- **Computador antigo ou em desuso** para servidor.  
+- **Pendrive** para instalação (mínimo 4GB).  
+- **Rufus** para criar USB inicializável ([download aqui](https://rufus.ie/)).  
+- Acesso à **rede local** e, opcionalmente, à internet.  
+- Outro computador para acessar remotamente (Windows, Linux, macOS, Android).  
 
 ---
 
@@ -35,37 +35,39 @@ Este tutorial apresenta o passo a passo para implementar um servidor doméstico 
    [https://ubuntu.com/download/server](https://ubuntu.com/download/server)
 
 2. **Crie o pendrive bootável com Rufus**:
-   - Abra o Rufus.
-   - Selecione a ISO do Ubuntu Server e o pendrive.
-   - Clique em "Iniciar" e aguarde.
+   - Abra o Rufus.  
+   - Selecione a ISO do Ubuntu Server e o pendrive.  
+   - Clique em "Iniciar" e aguarde.  
 
 3. **Instale o Ubuntu Server**:
-   - Insira o pendrive no computador servidor.
-   - Dê boot pelo pendrive.
-   - Siga o assistente do Ubuntu. Recomenda-se definir IP fixo na instalação.
+   - Insira o pendrive no computador servidor.  
+   - Dê boot pelo pendrive.  
+   - Siga o assistente do Ubuntu. Recomenda-se definir IP fixo na instalação.  
 
 ---
 
 ## 3. Configuração de Rede
 
-- Após instalar, verifique se o servidor está acessível pela rede.
-- Para definir IP fixo pós-instalação, edite `/etc/netplan/01-netcfg.yaml`:
-  ```yaml
-  network:
-    version: 2
-    ethernets:
-      enpXsY:
-        dhcp4: no
-        addresses: [192.168.0.100/24] # Use um IP livre e genérico da sua rede
-        gateway4: 192.168.0.1         # Gateway padrão da sua rede
-        nameservers:
-          addresses: [8.8.8.8, 8.8.4.4]
-  ```
-- Aplique com:
+- Após instalar, verifique se o servidor está acessível pela rede.  
+- Para definir IP fixo pós-instalação, edite `/etc/netplan/01-netcfg.yaml`:  
+
+```yaml
+network:
+  version: 2
+  ethernets:
+    enpXsY:
+      dhcp4: no
+      addresses: [192.168.0.100/24]
+      gateway4: 192.168.0.1
+      nameservers:
+        addresses: [8.8.8.8, 8.8.4.4]
+```
+
+- Aplique com:  
   ```bash
   sudo netplan apply
   ```
-- Teste com:
+- Teste com:  
   ```bash
   ping 192.168.0.100
   ```
@@ -104,7 +106,6 @@ Adicione usuários do sistema e Samba:
 sudo adduser usuario1
 sudo smbpasswd -a usuario1
 ```
-Repita para cada usuário desejado.
 
 ### **Reinicie o Samba**
 ```bash
@@ -131,102 +132,61 @@ sudo systemctl restart smbd
 
 ---
 
-## 6. Instalação e Configuração do WireGuard
+## 6. Exposição Segura do Servidor com Ngrok
 
-### **Instale o WireGuard**
+O **ngrok** permite expor o servidor de forma segura pela internet, sem configuração avançada de roteador.
+
+### **Baixar e instalar ngrok**
 ```bash
-sudo apt install wireguard
+wget https://bin.equinox.io/c/4VmDzA7iaHb/ngrok-stable-linux-amd64.zip
+unzip ngrok-stable-linux-amd64.zip
+chmod +x ngrok
 ```
 
-### **Crie chaves do servidor**
+### **Executar ngrok para expor o servidor Samba**
+Primeiro, inicie o servidor HTTP para navegação nos arquivos:
 ```bash
-wg genkey | tee server_private.key | wg pubkey > server_public.key
+nohup python3 -m http.server 8080 --directory /srv/samba/public &
 ```
 
-### **Configure o servidor WireGuard**
-Crie `/etc/wireguard/wg0.conf`:
-```
-[Interface]
-Address = 10.10.10.1/24
-PrivateKey = <conteúdo de server_private.key>
-ListenPort = 51820
-
-# Exemplos de peers/clientes
-#[Peer]
-#PublicKey = <public_key_do_cliente>
-#AllowedIPs = 10.10.10.2/32
-```
-
-### **Habilite e inicie o WireGuard**
+Depois, exponha com ngrok (com autenticação básica):
 ```bash
-sudo systemctl enable wg-quick@wg0
-sudo systemctl start wg-quick@wg0
+nohup ~/ngrok http 8080 --basic-auth="usuario:senha" &
 ```
 
----
-
-### **Configuração do Cliente WireGuard**
-No cliente (Windows, Linux, Android):
-
-1. Gere chaves:
-   ```bash
-   wg genkey | tee client_private.key | wg pubkey > client_public.key
-   ```
-2. Adicione o cliente ao servidor (`wg0.conf`):
-   ```
-   [Peer]
-   PublicKey = <client_public.key>
-   AllowedIPs = 10.10.10.2/32
-   ```
-3. Configure no cliente:
-   ```
-   [Interface]
-   PrivateKey = <client_private.key>
-   Address = 10.10.10.2/24
-
-   [Peer]
-   PublicKey = <server_public.key>
-   Endpoint = <ip_publico_ou_dns_do_servidor>:51820
-   AllowedIPs = 0.0.0.0/0
-   PersistentKeepalive = 25
-   ```
+O ngrok fornecerá um **link público seguro** que pode ser usado para acessar os arquivos.
 
 ---
 
 ## 7. Acesso Remoto ao Servidor
 
-- **Acesse o compartilhamento Samba no Windows:**  
-  No Explorador de Arquivos, digite `\\192.168.0.100\Public` (substitua pelo IP do seu servidor), forneça usuário e senha.
+- **Na rede local (Windows):**  
+  No Explorador de Arquivos, digite:  
+  ```
+  \\192.168.0.100\Public
+  ```
+  Forneça usuário e senha do Samba.
 
-- **Acesse via VPN WireGuard:**  
-  Com WireGuard conectado, acesse normalmente como se estivesse na rede local.
+- **Via internet (Ngrok):**  
+  Acesse o link fornecido pelo ngrok.  
+  Será solicitada autenticação (`usuario:senha`).  
 
 ---
 
 ## 8. Considerações Finais e Expansões
 
-- **Gestão de usuários e grupos**: Crie diferentes grupos para organizar permissões (ex: família, convidados, etc).
-- **Backup automático**: Use rsync, BorgBackup ou Nextcloud.
-- **Servidor multimídia**: Instale Plex ou Jellyfin.
-- **Cloud privada**: Implemente Nextcloud ou ownCloud.
-- **Segurança**: Adote firewall (UFW, pfSense) e monitore acessos.
-- **Automatização**: Use Ansible para configurar ou atualizar o servidor.
-
----
-
-### **Dicas**
-
-- Para que o servidor continue funcionando com a tampa do notebook fechada, configure o sistema para não suspender/desligar ao fechar (veja opções de energia).
-- Sempre mantenha o sistema e os pacotes atualizados:
-  ```bash
-  sudo apt update && sudo apt upgrade
-  ```
+- **Gestão de usuários e grupos**: Crie diferentes grupos para organizar permissões (ex: família, convidados, etc).  
+- **Backup automático**: Use rsync, BorgBackup ou Nextcloud.  
+- **Servidor multimídia**: Instale Plex ou Jellyfin.  
+- **Cloud privada**: Implemente Nextcloud ou ownCloud.  
+- **Segurança**: Adote firewall (UFW, pfSense) e monitore acessos.  
+- **Automatização**: Use Ansible para configurar ou atualizar o servidor.  
 
 ---
 
 ## **Referências**
 
-- [Documentação Ubuntu Server](https://ubuntu.com/server/docs)
-- [Guia Samba](https://wiki.samba.org/index.php/Main_Page)
-- [WireGuard Documentation](https://www.wireguard.com/quickstart/)
-- [Rufus](https://rufus.ie/)
+- [Documentação Ubuntu Server](https://ubuntu.com/server/docs)  
+- [Guia Samba](https://wiki.samba.org/index.php/Main_Page)  
+- [Ngrok Documentation](https://ngrok.com/docs)  
+- [Rufus](https://rufus.ie/)  
